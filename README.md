@@ -62,12 +62,19 @@ com.example.postku
 3. Perangkat harus terhubung internet untuk memuat data.
 
 ## Pengujian
-| Skenario | Cara uji | Hasil |
-|---|---|---|
-| Normal | Buka aplikasi dengan internet | 100 artikel tampil |
-| Offline | Matikan Wi-Fi dan data seluler, buka aplikasi | Pesan error, tombol Coba lagi, tidak crash |
-| Endpoint salah | Ubah `@GET("posts")` menjadi `@GET("postsx")` | Pesan error kode 404, tidak crash |
-| Retry | Nyalakan internet / kembalikan endpoint, tekan Coba lagi | Data termuat |
+Status: aplikasi berhasil di-build (Gradle build finished). Pengujian di perangkat belum
+dapat dilakukan karena emulator crash dan HP tidak terdeteksi oleh Android Studio.
+
+Skenario yang dirancang dan cara mengujinya:
+| Skenario | Cara uji | Hasil yang diharapkan | Status |
+|---|---|---|---|
+| Normal | Buka aplikasi dengan internet | 100 artikel tampil | Belum diuji di perangkat |
+| Offline | Matikan Wi-Fi dan data seluler, buka aplikasi | Pesan error dan tombol Coba lagi | Belum diuji di perangkat |
+| Endpoint salah | Ubah `@GET("posts")` menjadi `@GET("postsx")` | Pesan error kode 404 | Belum diuji di perangkat |
+| Retry | Nyalakan internet, tekan Coba lagi | Data termuat | Belum diuji di perangkat |
+
+Penanganan error ada di `PostRepository.safeCall`: `IOException` (tanpa internet) dan
+`HttpException` (endpoint salah) diubah menjadi pesan yang ditampilkan lewat UiState.Error.
 
 ## Deklarasi AI
 Lihat `DEKLARASI_AI.md`.
