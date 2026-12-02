@@ -9,11 +9,12 @@ Saya menggunakan AI (Claude, Anthropic) sebagai alat bantu pengerjaan tugas ini.
 Membuat kerangka awal project PostKu dan membantu saya memahami alur kodenya.
 
 **Bagian kode yang dibantu AI:**
-(SESUAIKAN dengan kenyataan, contoh: DTO, PostApiService, RetrofitClient, PostRepository,
-ViewModel dan UiState, layar Compose, navigasi, draft README.)
+DTO (PostDto), PostApiService, RetrofitClient, model Post dan mapper, PostRepository,
+UiState dan ViewModel, layar Compose (Daftar dan Detail), navigasi, dan draft README.
 
 **Bagian yang saya kerjakan sendiri:**
-(ISI jujur, contoh: menjalankan dan menguji di HP, uji offline dan endpoint salah,
-mengambil screenshot, membuat commit Git, menyusun laporan PDF.)
+Menyiapkan lingkungan (Android Studio, Gradle sync), menjalankan build, membuat commit Git
+dan repository GitHub, serta melengkapi dokumentasi. Pengujian di perangkat belum dapat
+saya lakukan karena emulator crash dan HP tidak terdeteksi.
 
-Saya sudah membaca dan mempelajari seluruh kode yang dikumpulkan dan siap menjelaskannya.
+Saya sudah membaca dan mempelajari kode yang dikumpulkan dan siap menjelaskannya.
