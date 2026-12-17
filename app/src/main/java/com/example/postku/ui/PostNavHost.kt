@@ -31,10 +31,14 @@ fun PostNavHost() {
             val vm: PostListViewModel = viewModel(
                 factory = viewModelFactory { initializer { PostListViewModel(app.repository) } }
             )
+            // collectAsStateWithLifecycle: berhenti mengoleksi saat layar tidak terlihat (hemat resource).
             val state by vm.uiState.collectAsStateWithLifecycle()
+            val query by vm.query.collectAsStateWithLifecycle()
             PostListScreen(
                 state = state,
-                onRetry = vm::load,
+                query = query,
+                onQueryChange = vm::onQueryChange,
+                onRefresh = vm::refresh,
                 onPostClick = { nav.navigate(Routes.detail(it)) }
             )
         }

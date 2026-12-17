@@ -11,11 +11,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,30 +30,76 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.postku.data.model.Post
 
+/**
+ * Composable ini "bodoh": hanya menerima state dan mengirim event lewat lambda.
+ * Tidak ada Retrofit, Repository, atau logika filter di sini.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostListScreen(
     state: PostListUiState,
-    onRetry: () -> Unit,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onRefresh: () -> Unit,
     onPostClick: (Int) -> Unit
 ) {
-    Scaffold(topBar = { TopAppBar(title = { Text("PostKu — Artikel") }) }) { padding ->
-        Box(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentAlignment = Alignment.Center
-        ) {
-            // Satu layar, lima kondisi: Loading / Success / Empty / Error (+ Retry)
-            when (state) {
-                is PostListUiState.Loading -> LoadingView()
-                is PostListUiState.Empty -> MessageView("Belum ada artikel untuk ditampilkan.", "Muat ulang", onRetry)
-                is PostListUiState.Error -> MessageView(state.message, "Coba lagi", onRetry)
-                is PostListUiState.Success -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("PostKu - Artikel") },
+                actions = {
+                    TextButton(onClick = onRefresh, enabled = !state.isRefreshing) { Text("Refresh") }
+                }
+            )
+        }
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+
+            // Kotak pencarian: hasil berubah otomatis saat mengetik (tanpa tombol Submit).
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                label = { Text("Cari judul artikel") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+
+            // Indikator refresh (saat data lama masih tampil).
+            if (state.isRefreshing && state.content !is PostContent.Loading) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+
+            // Error refresh, tetapi data lama tetap tampil (mis. saat offline).
+            state.refreshError?.let { msg ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                 ) {
-                    items(state.posts, key = { it.id }) { post ->
-                        PostItem(post) { onPostClick(post.id) }
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(msg, style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = onRefresh) { Text("Coba lagi") }
+                    }
+                }
+            }
+
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                when (val content = state.content) {
+                    is PostContent.Loading -> LoadingView()
+                    is PostContent.Error -> MessageView(content.message, "Coba lagi", onRefresh)
+                    is PostContent.Empty -> MessageView(
+                        if (content.query.isEmpty()) "Belum ada artikel untuk ditampilkan."
+                        else "Tidak ada artikel yang cocok dengan \"${content.query}\".",
+                        "Muat ulang",
+                        onRefresh
+                    )
+                    is PostContent.Success -> LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(content.posts, key = { it.id }) { post ->
+                            PostItem(post) { onPostClick(post.id) }
+                        }
                     }
                 }
             }
