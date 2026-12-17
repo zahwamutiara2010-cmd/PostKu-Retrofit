@@ -41,7 +41,8 @@ fun PostListScreen(
     query: String,
     onQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
-    onPostClick: (Int) -> Unit
+    onPostClick: (Int) -> Unit,
+    onProfileClick: () -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -49,6 +50,7 @@ fun PostListScreen(
                 title = { Text("PostKu - Artikel") },
                 actions = {
                     TextButton(onClick = onRefresh, enabled = !state.isRefreshing) { Text("Refresh") }
+                    TextButton(onClick = onProfileClick) { Text("Profil") }
                 }
             )
         }

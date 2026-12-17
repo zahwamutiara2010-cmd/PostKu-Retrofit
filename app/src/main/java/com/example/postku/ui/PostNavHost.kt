@@ -17,11 +17,12 @@ import com.example.postku.PostApp
 object Routes {
     const val LIST = "list"
     const val DETAIL = "detail/{id}"
+    const val PROFILE = "profile"
     fun detail(id: Int) = "detail/$id"
 }
 
 @Composable
-fun PostNavHost() {
+fun MainGraph(onSignOut: () -> Unit) {
     val nav = rememberNavController()
     val app = LocalContext.current.applicationContext as PostApp
 
@@ -39,7 +40,8 @@ fun PostNavHost() {
                 query = query,
                 onQueryChange = vm::onQueryChange,
                 onRefresh = vm::refresh,
-                onPostClick = { nav.navigate(Routes.detail(it)) }
+                onPostClick = { nav.navigate(Routes.detail(it)) },
+                onProfileClick = { nav.navigate(Routes.PROFILE) }
             )
         }
 
@@ -55,6 +57,24 @@ fun PostNavHost() {
             PostDetailScreen(
                 state = state,
                 onRetry = vm::load,
+                onBack = { nav.popBackStack() }
+            )
+        }
+
+        composable(Routes.PROFILE) {
+            val vm: ProfileViewModel = viewModel(
+                factory = viewModelFactory { initializer { ProfileViewModel(app.authRepository) } }
+            )
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            val offline by vm.simulateOffline.collectAsStateWithLifecycle()
+            ProfileScreen(
+                state = state,
+                offline = offline,
+                onRetry = vm::load,
+                onSimulate401 = vm::simulate401,
+                onSimulateRevoked = vm::simulateRevoked,
+                onOfflineChange = vm::setSimulateOffline,
+                onSignOut = onSignOut,
                 onBack = { nav.popBackStack() }
             )
         }
