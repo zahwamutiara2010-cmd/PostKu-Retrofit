@@ -3,18 +3,21 @@
 **Nama:** Zahwa Mutiara
 **NIM:** 0102523061
 
-Saya menggunakan AI (Claude, Anthropic) sebagai alat bantu pengerjaan tugas ini.
+**Menggunakan AI.**
 
-**Tujuan penggunaan:**
-Membuat kerangka awal project PostKu dan membantu saya memahami alur kodenya.
+**Tool:** Claude (Anthropic).
 
-**Bagian kode yang dibantu AI:**
-DTO (PostDto), PostApiService, RetrofitClient, model Post dan mapper, PostRepository,
-UiState dan ViewModel, layar Compose (Daftar dan Detail), navigasi, dan draft README.
+**Bagian yang dibantu AI:**
+Kerangka Tugas Pertemuan 10 pada project PostKu: AuthState, AuthRepository dan implementasinya,
+FakeAuthProvider (Opsi A), AuthViewModel dan ProfileViewModel (StateFlow), layar masuk dan Profil (Compose),
+auth gate di akar aplikasi, AuthGuard, unit test logika sesi, serta draft README dan laporan.
 
-**Bagian yang saya kerjakan sendiri:**
-Menyiapkan lingkungan (Android Studio, Gradle sync), menjalankan build, membuat commit Git
-dan repository GitHub, serta melengkapi dokumentasi. Pengujian di perangkat belum dapat
-saya lakukan karena emulator crash dan HP tidak terdeteksi.
+**Contoh prompt singkat:**
+"bantuin aku kerjain ini yah" (disertai file soal Tugas Pertemuan 10), lalu pertanyaan lanjutan
+tentang cara menjalankan, membuild, dan menjelaskan kode.
 
-Saya sudah membaca dan mempelajari kode yang dikumpulkan dan siap menjelaskannya.
+**Yang saya kerjakan sendiri:**
+Menyalin kode ke project di Android Studio, menjalankan build, membuat commit bertahap dan push ke GitHub,
+menyusun berkas pengumpulan, serta mempelajari alur kode agar bisa dijelaskan.
+
+Saya sudah membaca kode yang dikumpulkan dan siap menjelaskan serta memodifikasinya.

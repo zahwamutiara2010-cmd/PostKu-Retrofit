@@ -1,80 +1,100 @@
-# PostKu — Remote Data Challenge (REST API + Retrofit)
+# PostKu - Secure Session (Tugas Pertemuan 10)
 
 | Komponen | Isi |
 |---|---|
 | Nama | Zahwa Mutiara |
 | NIM | 0102523061 |
 | Tema | Post / Artikel (NIM berakhiran 1) |
-| Mata kuliah | Pemrograman Bergerak — Tugas Pertemuan 8 |
+| Area terlindungi | **Profil / Account** (hanya untuk pengguna yang sudah masuk) |
+| Provider autentikasi | **Opsi A: FakeAuthProvider** (simulasi server, tanpa konfigurasi Google Cloud) |
+| Mata kuliah | Pemrograman Bergerak - Tugas Pertemuan 10 |
+| Repository | https://github.com/zahwamutiara2010-cmd/PostKu-Retrofit |
 
-## Deskripsi
-PostKu menampilkan daftar artikel (post) dari REST API publik JSONPlaceholder, lengkap dengan layar
-detail per artikel. Aplikasi menangani kondisi Loading, Success, Empty, dan Error, serta menyediakan
-tombol Retry.
-
-## Endpoint yang digunakan
-Base URL: `https://jsonplaceholder.typicode.com/`
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| GET | `/posts` | Daftar 100 artikel (layar Daftar) |
-| GET | `/posts/{id}` | Satu artikel berdasarkan ID (layar Detail) |
-
-Tidak memakai API key, token, atau data sensitif.
+Project ini adalah **kelanjutan Tugas 8 dan 9** (daftar artikel, search reaktif). Tugas 10 menambahkan
+login, session, dan proteksi halaman Profil.
 
 ## Fitur
-1. Daftar artikel (100 item) dengan LazyColumn
-2. Detail artikel berdasarkan ID (request terpisah ke `/posts/{id}`)
-3. UI State: Loading, Success, Empty, Error
-4. Tombol Retry untuk memuat ulang
-5. Pesan error berbeda untuk tanpa internet dan endpoint salah
-6. Aplikasi tidak crash saat jaringan gagal
+1. Layar masuk (email + password) dengan status Loading, tombol Batal, dan pesan error
+2. **Auth gate** di akar aplikasi: `SignedIn` -> MainGraph, selain itu -> AuthGraph
+3. Halaman **Profil** hanya bisa dibuka setelah masuk; tombol **Keluar** mengembalikan ke layar masuk
+4. Simulasi **deep link** ke Profil saat belum masuk -> ditolak oleh `AuthGuard`
+5. Simulasi **401 / sesi berakhir**: refresh token dicoba **satu kali** (tanpa loop); gagal -> kembali SignedOut
+6. Simulasi jaringan mati (switch) dengan pesan error dan tombol coba lagi
+7. Password tidak disimpan saat rotasi layar; email boleh bertahan
 
-## Arsitektur
+## Arsitektur autentikasi
 ```
-Compose UI  ->  ViewModel (UiState)  ->  Repository  ->  Retrofit (PostApiService)  ->  JSONPlaceholder
+AuthScreen / ProfileScreen  --event-->  AuthViewModel / ProfileViewModel
+                                              |
+                                        AuthRepository (batas sesi)
+                                              |
+                                        FakeAuthProvider (simulasi server)
+
+AppRoot:  authState (StateFlow)
+            SignedIn  -> MainGraph (daftar, detail, profil)
+            lainnya   -> AuthGraph (layar masuk)
 ```
-Composable tidak memanggil Retrofit. ViewModel hanya bicara ke Repository. Repository yang
-memanggil Retrofit, memetakan DTO ke model UI, dan menerjemahkan error jaringan menjadi pesan.
+| Komponen | Tugas |
+|---|---|
+| `AuthState` | `Loading`, `SignedOut(notice)`, `SignedIn(user)`, `Error(message)` |
+| `AuthRepository` | Satu-satunya pemegang session; UI tidak pernah memegang token |
+| `AuthViewModel` | Mengekspos `StateFlow` read-only; `signIn`, `cancelSignIn`, `signOut` |
+| `AuthGuard` | Aturan akses rute terlindungi (dipakai juga oleh simulasi deep link) |
+| `FakeAuthProvider` | Server palsu: memvalidasi input, membuat token acak, mengembalikan 401 |
+
+## Keamanan (security hygiene)
+- Tidak ada password, token, atau secret yang ditulis di kode, README, atau Git. Token dibuat acak saat runtime.
+- Token **hanya di memori** (tidak ke disk). Konsekuensinya aplikasi selalu mulai dari layar masuk setelah ditutup.
+  Untuk produksi, token disimpan di penyimpanan terenkripsi (Android Keystore).
+- `Session.toString()` disamarkan (`<redacted>`), dan tidak ada pemanggilan `Log` untuk token.
+- UI Profil hanya menampilkan nama, email, dan ID pengguna. Token tidak pernah ditampilkan.
+- Saat logout, token dibuang dari memori dan dibatalkan di "server".
+- Batas kepercayaan: pemeriksaan akses sebenarnya ada di server (di sini disimulasikan oleh `FakeAuthProvider`).
+  Auth gate di aplikasi hanya mengatur tampilan, bukan pengganti validasi server.
 
 ## Struktur package
 ```
 com.example.postku
-├── PostApp.kt                  # membuat Repository satu kali
-├── MainActivity.kt
-├── data
-│   ├── PostRepository.kt       # akses data + penanganan error
-│   ├── model/Post.kt           # model UI + mapper DTO -> Post
-│   └── remote
-│       ├── PostDto.kt          # bentuk JSON
-│       ├── PostApiService.kt   # definisi endpoint Retrofit
-│       └── RetrofitClient.kt   # konfigurasi Retrofit
-└── ui
-    ├── PostViewModels.kt       # UiState + ViewModel Daftar dan Detail
-    ├── PostNavHost.kt          # navigasi list -> detail/{id}
-    ├── PostListScreen.kt
-    └── PostDetailScreen.kt
+|-- PostApp.kt                     # authRepository (singleton)
+|-- MainActivity.kt                # memanggil AppRoot()
+|-- data
+|   |-- auth
+|   |   |-- AuthState.kt
+|   |   |-- AuthRepository.kt
+|   |   |-- DefaultAuthRepository.kt
+|   |   |-- FakeAuthProvider.kt
+|   |   `-- Session.kt             # Session (token, disamarkan) + UserProfile
+|   |-- PostRepository.kt, model/, remote/   # dari Tugas 8-9
+`-- ui
+    |-- AppRoot.kt                 # auth gate + AuthGuard + AuthGraph
+    |-- AuthViewModels.kt          # AuthViewModel, ProfileViewModel
+    |-- AuthScreen.kt, ProfileScreen.kt
+    |-- PostNavHost.kt             # MainGraph (daftar, detail, profil)
+    `-- PostListScreen.kt, PostDetailScreen.kt, PostViewModels.kt
 ```
 
 ## Cara menjalankan
-1. Buka folder project di Android Studio, tunggu Gradle sync selesai.
-2. Sambungkan HP (USB debugging) atau pilih emulator, lalu tekan Run.
-3. Perangkat harus terhubung internet untuk memuat data.
+1. Buka folder project di Android Studio, tunggu Gradle sync.
+2. Jalankan di HP atau emulator.
+3. Di layar masuk, isi email berformat valid (mis. `nama@contoh.com`) dan password **minimal 6 karakter**.
+   Tidak ada akun bawaan; password kurang dari 6 karakter sengaja ditolak untuk menguji error.
+4. Unit test: klik kanan folder `app/src/test` -> **Run Tests** (tidak butuh HP).
 
 ## Pengujian
-Status: aplikasi berhasil di-build (Gradle build finished). Pengujian di perangkat belum
-dapat dilakukan karena emulator crash dan HP tidak terdeteksi oleh Android Studio.
+| # | Skenario | Cara uji | Hasil yang diharapkan | Unit test | Di perangkat |
+|---|---|---|---|---|---|
+| 1 | Cold launch tanpa session | Buka aplikasi | Layar masuk | Ada | Belum diuji |
+| 2 | Login sukses | Isi email dan password valid | Masuk ke daftar artikel | Ada | Belum diuji |
+| 3 | Login gagal / batal | Password pendek, atau tekan Batal | Tetap di layar masuk, tidak crash | Ada | Belum diuji |
+| 4 | Rute terlindungi saat SignedOut | Tombol simulasi deep link | Ditolak dengan pesan | Ada | Belum diuji |
+| 5 | Sesi berakhir (401) | Profil -> Simulasi 401 -> Muat ulang | Pulih lewat satu refresh | Ada | Belum diuji |
+| 5b | Sesi berakhir total | Profil -> Simulasi sesi berakhir -> Muat ulang | Kembali ke layar masuk | Ada | Belum diuji |
+| 6 | Logout | Profil -> Keluar | Kembali ke layar masuk, token tidak bisa dipakai | Ada | Belum diuji |
+| 7 | Rotasi setelah login | Putar layar di Profil | Status tetap SignedIn | Tidak | Belum diuji |
+| 8 | Offline / error | Aktifkan switch jaringan mati | Pesan error dan bisa coba lagi | Ada | Belum diuji |
 
-Skenario yang dirancang dan cara mengujinya:
-| Skenario | Cara uji | Hasil yang diharapkan | Status |
-|---|---|---|---|
-| Normal | Buka aplikasi dengan internet | 100 artikel tampil | Belum diuji di perangkat |
-| Offline | Matikan Wi-Fi dan data seluler, buka aplikasi | Pesan error dan tombol Coba lagi | Belum diuji di perangkat |
-| Endpoint salah | Ubah `@GET("posts")` menjadi `@GET("postsx")` | Pesan error kode 404 | Belum diuji di perangkat |
-| Retry | Nyalakan internet, tekan Coba lagi | Data termuat | Belum diuji di perangkat |
-
-Penanganan error ada di `PostRepository.safeCall`: `IOException` (tanpa internet) dan
-`HttpException` (endpoint salah) diubah menjadi pesan yang ditampilkan lewat UiState.Error.
+Catatan: kolom "Unit test" berarti skenario itu dicakup `AuthRepositoryTest`. Kolom "Di perangkat"
+diperbarui sesuai kenyataan setelah pengujian dilakukan.
 
 ## Deklarasi AI
 Lihat `DEKLARASI_AI.md`.
